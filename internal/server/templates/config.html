@@ -229,6 +229,18 @@
     });
     (data.server || []).forEach(s => addServer(s, false));
 
+    // #server={name} (from an error on the server list) opens that server.
+    const target = /^#server=(.*)$/.exec(location.hash);
+    if (target) {
+      let name = target[1];
+      try { name = decodeURIComponent(name); } catch (_) {}
+      const card = [...list.children].find(c => c.querySelector('[data-k="name"]').value.trim() === name);
+      if (card) {
+        card.open = true;
+        card.scrollIntoView({ block: "start" });
+      }
+    }
+
     document.getElementById("add").addEventListener("click", () => {
       const card = addServer({}, true);
       card.scrollIntoView({ block: "nearest" });

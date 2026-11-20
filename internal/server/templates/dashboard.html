@@ -47,7 +47,7 @@
       </td>
       <td class="num center" data-f="uptime" data-started="{{rfc3339 .StartedAt}}">{{uptime .StartedAt}}</td>
       <td class="num center" data-f="restarts">{{.Restarts}}</td>
-      <td class="err" data-f="error">{{.Error}}</td>
+      <td class="err"><a data-f="error" href="{{admin}}/config#server={{.Name}}" title="Config">{{.Error}}</a></td>
       <td class="center"><a class="btn{{if not .HasLog}} invisible{{end}}" data-f="loglink" href="{{admin}}/servers/{{.Name}}/log">Log</a></td>
     </tr>
     {{end}}
