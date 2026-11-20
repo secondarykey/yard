@@ -266,7 +266,7 @@ type configData struct {
 	pageData
 	View     string // "form" or "text"
 	File     string
-	Dir      string         // directory of the configuration file (base for relative command / dir)
+	Dir      string         // directory of the configuration file (base for relative paths, and the default dir)
 	Form     *config.Config // the configuration as written, for the form view
 	Password bool           // the file sets admin.password_hash (which is not part of Form's JSON)
 	Text     string

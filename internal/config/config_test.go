@@ -66,6 +66,50 @@ start_timeout = "5s"
 	}
 }
 
+func TestParseCommandRelativeToDir(t *testing.T) {
+	dir := t.TempDir()
+	abs := filepath.Join(t.TempDir(), "abs.exe")
+	c, err := Parse([]byte(`
+[[server]]
+name = "rel"
+path = "/rel"
+command = './aaa.exe'
+dir = 'tools'
+
+[[server]]
+name = "absdir"
+path = "/absdir"
+command = '..\bin\aaa.exe'
+dir = '`+filepath.Join(dir, "x", "y")+`'
+
+[[server]]
+name = "abscmd"
+path = "/abscmd"
+command = '`+abs+`'
+dir = 'tools'
+
+[[server]]
+name = "name"
+path = "/name"
+command = 'aaa.exe'
+dir = 'tools'
+`), dir, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"rel":    filepath.Join(dir, "tools", "aaa.exe"),
+		"absdir": filepath.Join(dir, "x", "bin", "aaa.exe"),
+		"abscmd": abs,
+		"name":   "aaa.exe", // PATH lookup, not dir
+	}
+	for _, sv := range c.Servers {
+		if sv.Command != want[sv.Name] {
+			t.Errorf("%s: command = %q, want %q", sv.Name, sv.Command, want[sv.Name])
+		}
+	}
+}
+
 func TestParseErrors(t *testing.T) {
 	cases := map[string]string{
 		"unknown key": `

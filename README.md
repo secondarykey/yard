@@ -56,7 +56,10 @@ See [_docs/service.md](_docs/service.md) for service behavior on each OS.
 
 ## Configuration file (yard.ini)
 
-TOML format. Relative paths (`command` / `dir` / `cert` / `key`) are resolved against the directory containing yard.ini.
+TOML format. Relative paths (`dir` / `cert` / `key`) are resolved against the directory containing yard.ini.
+A relative `command` is resolved against the server's `dir`, as if it were run after `cd` to it
+(`dir` defaults to the yard.ini directory). A `command` without a separator is looked up in PATH, not in `dir`;
+write `./aaa.exe` to run one in `dir`.
 Logs only need turning on; their names are fixed and they go to the log directory (default `%TEMP%\yard`).
 
 Unknown keys are errors (so that typos are caught).
@@ -86,7 +89,7 @@ name = "yard"                     # service name; change it to register multiple
 [[server]]
 name = "memo"                     # identifier (required, unique)
 path = "/memo"                    # public URI (required, unique)
-command = "bin/memo.exe"          # executable (required); looked up in PATH if it has no separator
+command = "./memo.exe"            # executable (required); relative to dir; looked up in PATH if it has no separator
 args = ["-port", "{port}", "-base", "{base}"]
 dir = "bin"                       # working directory; defaults to the yard.ini directory
 env = ["MEMO_DATA=data"]          # extra environment variables

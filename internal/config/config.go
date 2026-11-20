@@ -3,8 +3,9 @@
 // The default location of the configuration file is %APPDATA%\yard\yard.ini (DefaultPath),
 // and the default log location is %TEMP%\yard (DefaultLogDir).
 //
-// Relative paths in the configuration file (command / dir / cert / key) are resolved against
-// the directory containing the configuration file. Logs go to the log directory under fixed names.
+// Relative paths in the configuration file (dir / cert / key) are resolved against the directory
+// containing the configuration file, and a relative command against the server's dir (which defaults
+// to that directory). Logs go to the log directory under fixed names.
 // When running as a service the working directory is System32 or /, so the current
 // directory at run time is never relied on.
 //
@@ -52,7 +53,7 @@ type Config struct {
 	Service Service  `toml:"service" json:"service"`
 	Servers []Server `toml:"server" json:"server"`
 
-	// Dir is the directory containing the configuration file (absolute). Base for relative command / dir.
+	// Dir is the directory containing the configuration file (absolute). Base for relative dir / cert / key.
 	Dir string `toml:"-" json:"-"`
 	// LogDir is the log directory (absolute). All log files are written here.
 	LogDir string `toml:"-" json:"-"`
@@ -114,7 +115,7 @@ type Service struct {
 type Server struct {
 	Name    string   `toml:"name" json:"name"`       // identifier (required, unique)
 	Path    string   `toml:"path" json:"path"`       // public URI prefix (required, unique), e.g. "/memo"
-	Command string   `toml:"command" json:"command"` // executable (required)
+	Command string   `toml:"command" json:"command"` // executable (required); a relative path is relative to Dir
 	Args    []string `toml:"args" json:"args"`       // arguments; {port}, {base}, etc. are substituted
 	Dir     string   `toml:"dir" json:"dir"`         // working directory; defaults to the configuration file's directory
 	Env     []string `toml:"env" json:"env"`         // extra environment variables "KEY=VALUE"; substituted
@@ -169,8 +170,8 @@ func Load(path, logDir string) (*Config, error) {
 	return Parse(data, filepath.Dir(abs), logDir)
 }
 
-// Parse interprets the configuration text. dir is the base for relative command / dir,
-// and logDir the base for relative log paths.
+// Parse interprets the configuration text. dir is the directory of the configuration file
+// (the base for relative paths), and logDir the log directory.
 func Parse(data []byte, dir, logDir string) (*Config, error) {
 	c, err := Decode(data)
 	if err != nil {
@@ -287,16 +288,17 @@ func (c *Config) normalize() error {
 		}
 		t.Path = p
 
-		if t.Command == "" {
-			errs = append(errs, fmt.Errorf("%s: command is required", label))
-		} else if strings.ContainsAny(t.Command, `/\`) {
-			// With a separator it is a file path; without one it is a command name looked up in PATH.
-			t.Command = c.Abs(t.Command)
-		}
 		if t.Dir == "" {
 			t.Dir = c.Dir
 		} else {
 			t.Dir = c.Abs(t.Dir)
+		}
+		if t.Command == "" {
+			errs = append(errs, fmt.Errorf("%s: command is required", label))
+		} else if strings.ContainsAny(t.Command, `/\`) && !filepath.IsAbs(t.Command) {
+			// With a separator it is a file path, relative to dir as if run after cd to it.
+			// Without one it is a command name looked up in PATH (not in dir).
+			t.Command = filepath.Join(t.Dir, t.Command)
 		}
 		t.LogDir = c.LogDir
 
@@ -486,7 +488,8 @@ func DefaultLogDir() string {
 
 // Template is the configuration file template written by install / init.
 const Template = `# Yard configuration file (TOML)
-# Relative paths for command / dir / cert / key are resolved against the directory of this file.
+# Relative paths for dir / cert / key are resolved against the directory of this file,
+# and a relative command against the server's dir (as if run after cd to it).
 # Logs that are turned on are written to the log directory (default %TEMP%\yard):
 #   [yard] log         yard_20261108.log    (one file per day)
 #   [yard] access_log  access_20261108.log  (one file per day)
@@ -528,7 +531,7 @@ name = "yard"
 # [[server]]
 # name = "memo"
 # path = "/memo"
-# command = "bin/memo.exe"
+# command = "./memo.exe"
 # args = ["-port", "{port}", "-base", "{base}"]
 # dir = "bin"
 # env = ["MEMO_DATA=data/memo"]
