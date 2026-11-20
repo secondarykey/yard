@@ -59,7 +59,7 @@ See [_docs/service.md](_docs/service.md) for service behavior on each OS.
 TOML format. Relative paths (`dir` / `cert` / `key`) are resolved against the directory containing yard.ini.
 A relative `command` is resolved against the server's `dir`, as if it were run after `cd` to it
 (`dir` defaults to the yard.ini directory). A `command` without a separator is looked up in PATH, not in `dir`;
-write `./aaa.exe` to run one in `dir`.
+write `./aaa.exe` to run one in `dir` (if it is there, the "not found in PATH" error says so).
 Logs only need turning on; their names are fixed and they go to the log directory (default `%TEMP%\yard`).
 
 Unknown keys are errors (so that typos are caught).

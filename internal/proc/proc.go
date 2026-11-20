@@ -413,7 +413,7 @@ func (p *Proc) command(port int) (*exec.Cmd, *os.File, error) {
 	}
 	cmd := exec.Command(t.Command, args...)
 	if cmd.Err != nil {
-		return nil, nil, cmd.Err
+		return nil, nil, notFoundHint(cmd.Err, t)
 	}
 	cmd.Dir = t.Dir
 
@@ -439,6 +439,20 @@ func (p *Proc) command(port int) (*exec.Cmd, *os.File, error) {
 	}
 	// If Stdout/Stderr are nil they are connected to os.DevNull (output is discarded).
 	return cmd, out, nil
+}
+
+// notFoundHint adds a hint to a failed PATH lookup when the command is in the server's dir.
+// A command without a separator is only looked up in PATH, never in dir (as in PowerShell and
+// Go's os/exec), so that a file of the same name there cannot take its place; "./aaa.exe" runs the one in dir.
+func notFoundHint(err error, t config.Server) error {
+	if !errors.Is(err, exec.ErrNotFound) || strings.ContainsAny(t.Command, `/\`) {
+		return err
+	}
+	found, lerr := exec.LookPath(filepath.Join(t.Dir, t.Command))
+	if lerr != nil {
+		return err
+	}
+	return fmt.Errorf("%w (%s is in dir; write command = %q to run it)", err, found, "./"+t.Command)
 }
 
 // nameLog renames the output file to {name}-{pid}.log now that the process has a pid, and returns the

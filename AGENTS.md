@@ -54,7 +54,8 @@ _cmd/hello              server for manual testing
   `config.YardLog` / `config.AccessLog` and `{name}-{pid}.log` under `config.Server.LogDir`. A service's working
   directory is System32 or `/`, so never use a path that does not go through these. `command` is resolved as a path
   only when it contains a separator, and then relative to the server's resolved `dir` (as if run after `cd` to it);
-  otherwise it is left to PATH lookup (never looked up in `dir`).
+  otherwise it is left to PATH lookup (never looked up in `dir`, so that a file of the same name there cannot
+  take its place; `proc.notFoundHint` only points at `./name` when the lookup fails and `dir` has it).
 - **The default locations are `%APPDATA%\yard\yard.ini` and `%TEMP%\yard`.** `install` registers both
   as absolute paths (`-config` / `-logdir`) in the service. Under LocalSystem `%APPDATA%` / `%TEMP%`
   change to the system's locations, so do not resolve them again at run time.
