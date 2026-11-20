@@ -132,6 +132,17 @@ type Server struct {
 	LogDir string `toml:"-" json:"-"`
 }
 
+// PassesPort reports whether args or env hand the port to the server ({port} or {addr}).
+// Without them the server only works if it reads YARD_PORT itself.
+func (s Server) PassesPort() bool {
+	for _, v := range append(append([]string(nil), s.Args...), s.Env...) {
+		if strings.Contains(v, "{port}") || strings.Contains(v, "{addr}") {
+			return true
+		}
+	}
+	return false
+}
+
 // Duration accepts TOML strings such as "30s".
 type Duration struct{ time.Duration }
 

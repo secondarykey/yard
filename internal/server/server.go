@@ -17,6 +17,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"time"
@@ -110,6 +111,9 @@ func New(cfgPath string, cfg *config.Config, logger *slog.Logger) (*Server, erro
 		},
 	}
 	s.rp = s.newReverseProxy()
+	for _, n := range portNotices(nil, cfg.Servers) {
+		logger.Warn(n)
+	}
 	s.mgr.Apply(cfg.Servers)
 	return s, nil
 }
@@ -205,6 +209,7 @@ func (s *Server) apply(cfg *config.Config) ([]string, error) {
 	if cfg.Service != old.Service {
 		notices = append(notices, "[service] takes effect after re-registering the service (uninstall → install)")
 	}
+	notices = append(notices, portNotices(old.Servers, cfg.Servers)...)
 
 	// The access log is replaced when it is turned on or off, or cleans up differently.
 	// access stays nil when it is turned off, so that it really stops.
@@ -229,6 +234,25 @@ func (s *Server) apply(cfg *config.Config) ([]string, error) {
 	s.mgr.Apply(cfg.Servers)
 	s.logger.Info("config applied", "servers", len(cfg.Servers))
 	return notices, nil
+}
+
+// portNotices warns about enabled servers that are not handed their port ({port} / {addr} in args or env).
+// That is allowed, since a server may read YARD_PORT, but usually the port was forgotten, and the
+// server then fails only after start_timeout. Servers unchanged from old are left out, so that a
+// server that does read YARD_PORT is not warned about on every save.
+func portNotices(old, servers []config.Server) []string {
+	prev := make(map[string]config.Server, len(old))
+	for _, t := range old {
+		prev[t.Name] = t
+	}
+	var notices []string
+	for _, t := range servers {
+		if p, ok := prev[t.Name]; t.Disabled || t.PassesPort() || ok && reflect.DeepEqual(p, t) {
+			continue
+		}
+		notices = append(notices, t.Name+": neither args nor env use {port} or {addr}, so the server has to read YARD_PORT")
+	}
+	return notices
 }
 
 // sameCleanup reports whether a and b compress / delete old log files alike.

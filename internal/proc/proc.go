@@ -350,7 +350,7 @@ func (p *Proc) runOnce(ctx context.Context) (exitCode *int, err error) {
 		if !ok {
 			p.logger.Warn("port did not open in time", "port", port, "timeout", p.conf.StartTimeout)
 			p.terminate(tree, exited)
-			return nil, fmt.Errorf("port %d did not open within %s (does the server listen on {port}?)", port, p.conf.StartTimeout)
+			return nil, fmt.Errorf("port %d did not open within %s (does the server listen on {port} / YARD_PORT?)", port, p.conf.StartTimeout)
 		}
 	}
 

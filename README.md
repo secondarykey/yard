@@ -113,6 +113,8 @@ disabled = false                  # if true, do not start
 | `{addr}` | `127.0.0.1:{port}` | `127.0.0.1:51234` |
 
 The environment variables `YARD_PORT` / `YARD_BASE` / `YARD_NAME` are always passed as well.
+A server whose args and env use neither `{port}` nor `{addr}` has to read `YARD_PORT`; saving or reloading
+such a server (new, changed, or enabled) shows a notice, since the port was most likely forgotten.
 
 ### Requirements for servers
 

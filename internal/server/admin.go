@@ -190,9 +190,11 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleAction(w http.ResponseWriter, r *http.Request) {
 	q := url.Values{}
-	if _, err := s.doAction(r.PathValue("name"), r.PathValue("action")); err != nil {
+	_, notices, err := s.doAction(r.PathValue("name"), r.PathValue("action"))
+	if err != nil {
 		q.Set("error", err.Error())
 	}
+	q["notice"] = notices
 	redirectDashboard(w, r, q)
 }
 
@@ -325,7 +327,7 @@ func (s *Server) apiServers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) apiAction(w http.ResponseWriter, r *http.Request) {
-	st, err := s.doAction(r.PathValue("name"), r.PathValue("action"))
+	st, _, err := s.doAction(r.PathValue("name"), r.PathValue("action"))
 	if err != nil {
 		code := http.StatusBadRequest
 		if errors.Is(err, errUnknownServer) {
@@ -427,10 +429,11 @@ func (s *Server) currentPasswordHash() (string, error) {
 
 var errUnknownServer = errors.New("unknown server")
 
-func (s *Server) doAction(name, action string) (proc.Status, error) {
+// doAction runs action on the server. Enable / Disable / Log save yard.ini, which can give notices.
+func (s *Server) doAction(name, action string) (proc.Status, []string, error) {
 	p, ok := s.mgr.Get(name)
 	if !ok {
-		return proc.Status{}, fmt.Errorf("%w: %s", errUnknownServer, name)
+		return proc.Status{}, nil, fmt.Errorf("%w: %s", errUnknownServer, name)
 	}
 	var err error
 	switch action {
@@ -440,16 +443,17 @@ func (s *Server) doAction(name, action string) (proc.Status, error) {
 		if action == "log-on" || action == "log-off" {
 			key, v = config.KeyLog, action == "log-on"
 		}
-		if _, err := s.EditConfig(func(b []byte) ([]byte, error) {
+		notices, err := s.EditConfig(func(b []byte) ([]byte, error) {
 			return config.SetServerFlag(b, name, key, v)
-		}); err != nil {
-			return proc.Status{}, fmt.Errorf("%s: %w", name, err)
+		})
+		if err != nil {
+			return proc.Status{}, nil, fmt.Errorf("%s: %w", name, err)
 		}
 		s.logger.Info(action+" requested", "server", name)
 		if p, ok = s.mgr.Get(name); !ok {
-			return proc.Status{}, fmt.Errorf("%w: %s", errUnknownServer, name)
+			return proc.Status{}, nil, fmt.Errorf("%w: %s", errUnknownServer, name)
 		}
-		return p.Status(), nil
+		return p.Status(), notices, nil
 	case "start":
 		err = p.Start()
 	case "stop":
@@ -457,13 +461,13 @@ func (s *Server) doAction(name, action string) (proc.Status, error) {
 	case "restart":
 		err = p.Restart()
 	default:
-		return proc.Status{}, fmt.Errorf("unknown action: %s", action)
+		return proc.Status{}, nil, fmt.Errorf("unknown action: %s", action)
 	}
 	if err != nil {
-		return proc.Status{}, fmt.Errorf("%s: %w", name, err)
+		return proc.Status{}, nil, fmt.Errorf("%s: %w", name, err)
 	}
 	s.logger.Info(action+" requested", "server", name)
-	return p.Status(), nil
+	return p.Status(), nil, nil
 }
 
 func (s *Server) render(w http.ResponseWriter, code int, name string, data any) {
