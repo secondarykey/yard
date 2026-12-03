@@ -1,6 +1,7 @@
 {{template "head" "Config"}}
 {{template "nav" .}}
 <main>
+  <div class="pin">
   <div id="msgs">
     {{with .Error}}<div class="msg error">{{.}}</div>{{end}}
     {{if .Saved}}<div class="msg ok">Saved and applied</div>{{end}}
@@ -20,6 +21,7 @@
     {{else}}
     <button class="primary" form="text">Save and apply</button>
     {{end}}
+  </div>
   </div>
 
 {{if eq .View "text"}}
@@ -229,6 +231,12 @@
     });
     (data.server || []).forEach(s => addServer(s, false));
 
+    // Scrolling to a card or a field keeps it out from under the pinned header and bar.
+    const pin = document.querySelector(".pin"), header = document.querySelector("header");
+    const pad = () => { document.documentElement.style.scrollPaddingTop = (header.offsetHeight + pin.offsetHeight) + "px"; };
+    new ResizeObserver(pad).observe(pin);
+    pad();
+
     // #server={name} (from an error on the server list) opens that server.
     const target = /^#server=(.*)$/.exec(location.hash);
     if (target) {
@@ -255,7 +263,6 @@
         d.textContent = text;
         return d;
       }));
-      scrollTo({ top: 0 });
     };
 
     let saved = JSON.stringify(collect());

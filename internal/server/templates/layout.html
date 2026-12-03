@@ -31,6 +31,10 @@ header nav a:hover { text-decoration: none; color: var(--fg); }
 header .spacer { flex: 1; }
 header form { margin: 0; }
 main { padding: 24px; max-width: 1280px; margin: 0 auto; }
+/* .pin (messages and the bar) stays at the top under the header, which stays too. */
+header:has(+ main > .pin) { position: sticky; top: 0; z-index: 3; }
+.pin { position: sticky; top: 52px; z-index: 2; background: var(--bg); margin: -24px 0 0; padding: 24px 0 16px; }
+.pin > .bar { margin-bottom: 0; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: auto; }
 .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .bar h1 { font-size: 18px; margin: 0; }
