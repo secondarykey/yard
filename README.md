@@ -181,6 +181,7 @@ Each row shows a server's state, PID, port, uptime, restarts and last error, ref
 - **Enabled** (first column) and **Log** (next to PID) are the server's `disabled` / `log`, saved to yard.ini.
   Only that one line is changed, so comments are kept. Disabling a running server stops it, and turning its
   log on or off restarts it; both ask first.
+- **Name** and the error open the server's settings in the form at `/.yard/config`.
 - **Start / Stop** is one button that follows the state; stopping asks first. **Restart** does not ask.
 - **Port** links to the server itself (`http://127.0.0.1:{port}{base}`, bypassing Yard) when the list is opened
   on the machine Yard runs on, for telling Yard's problems from the server's. From other machines it is plain
