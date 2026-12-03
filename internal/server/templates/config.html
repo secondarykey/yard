@@ -229,7 +229,7 @@
     });
     (data.server || []).forEach(s => addServer(s, false));
 
-    // #server={name} (from an error on the server list) opens that server.
+    // #server={name} (from a name or an error on the server list) opens that server.
     const target = /^#server=(.*)$/.exec(location.hash);
     if (target) {
       let name = target[1];
