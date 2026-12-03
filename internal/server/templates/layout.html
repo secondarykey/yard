@@ -72,6 +72,7 @@ button.primary:hover { filter: brightness(1.1); color: #fff; }
 .msg.error { color: var(--bad); border-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, transparent); }
 .msg.info { color: var(--warn); border-color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, transparent); }
 .msg.ok { color: var(--ok); border-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent); }
+.msg.gone { opacity: 0; transition: opacity .4s; }
 .panel > textarea { display: block; width: 100%; min-height: 65vh; padding: 14px; border: none; outline: none; resize: vertical;
            background: var(--panel); color: var(--fg); tab-size: 4; }
 .seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); }

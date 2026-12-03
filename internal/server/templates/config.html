@@ -23,6 +23,18 @@
     {{end}}
   </div>
   </div>
+  <script>
+  // "Saved and applied" goes away after a few seconds; errors and notices stay.
+  (() => {
+    const msgs = document.getElementById("msgs");
+    const fade = () => msgs.querySelectorAll(".msg.ok:not(.fading)").forEach(m => {
+      m.classList.add("fading");
+      setTimeout(() => { m.classList.add("gone"); setTimeout(() => m.remove(), 400); }, 3000);
+    });
+    new MutationObserver(fade).observe(msgs, { childList: true });
+    fade();
+  })();
+  </script>
 
 {{if eq .View "text"}}
   <form method="post" action="{{admin}}/config" id="text">
